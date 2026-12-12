@@ -1,0 +1,115 @@
+{
+  "name": "PERMIT-TO-PIPELINE: Daily Commercial Roofing, Solar & HVAC Permits >= $50k -> Enriched CRM",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger-1",
+      "name": "Weekday 7AM Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/flamelit_grouse~construction-lead-enricher-mcp/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"cities\": [\"nyc-ny\", \"los-angeles-ca\", \"chicago-il\", \"austin-tx\", \"dallas-tx\", \"miami-dade-fl\", \"seattle-wa\", \"denver-co\", \"boston-ma\"],\n  \"minValuationUsd\": 50000,\n  \"tradeTags\": [\"roofing\", \"solar\", \"hvac\", \"commercial_ti\"],\n  \"sinceDate\": \"{{ $now.minus({ days: 2 }).toFormat('yyyy-MM-dd') }}\",\n  \"enableStateLicenseJoin\": true,\n  \"enablePublicWebsiteEnrichment\": true,\n  \"minLeadScore\": 65,\n  \"maxLeads\": 100\n}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "apify-enricher-2",
+      "name": "Run PERMIT-TO-PIPELINE Enricher (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300],
+      "notes": "Set HTTP Header Auth: Authorization = Bearer <YOUR_APIFY_API_TOKEN>"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.leadScore }}",
+              "operation": "largerEqual",
+              "value2": 75
+            }
+          ]
+        }
+      },
+      "id": "score-filter-3",
+      "name": "High-Intent Commercial Filter (Score >= 75)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"*New Commercial Construction Lead (Score {{ $json.leadScore }}/100)*\\n• *Company:* {{ $json.primaryCompanyName || 'N/A' }}\\n• *Location:* {{ $json.permit.address }}, {{ $json.permit.city }}, {{ $json.permit.state }}\\n• *Valuation:* ${{ ($json.permit.valuationUsd || 0).toLocaleString() }}\\n• *Trades:* {{ ($json.permit.tradeTags || []).join(', ') }}\\n• *Phone:* {{ $json.bestPhone || 'N/A' }} | *Email:* {{ $json.bestEmail || 'N/A' }}\\n• *Angle:* {{ $json.outreachAngle }}\"\n}"
+      },
+      "id": "slack-alert-4",
+      "name": "Notify Sales Channel (Slack)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1020, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/companies",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"properties\": {\n    \"name\": \"{{ $json.primaryCompanyName || $json.permit.address }}\",\n    \"city\": \"{{ $json.permit.city }}\",\n    \"state\": \"{{ $json.permit.state }}\",\n    \"phone\": \"{{ $json.bestPhone || '' }}\",\n    \"description\": \"Permit #{{ $json.permit.permitNumber }} | ${{ $json.permit.valuationUsd }} | {{ ($json.permit.tradeTags || []).join(', ') }} | {{ $json.outreachAngle }}\"\n  }\n}"
+      },
+      "id": "crm-upsert-5",
+      "name": "Create CRM Account (HubSpot)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1020, 400]
+    }
+  ],
+  "connections": {
+    "Weekday 7AM Trigger": {
+      "main": [[{ "node": "Run PERMIT-TO-PIPELINE Enricher (Apify)", "type": "main", "index": 0 }]]
+    },
+    "Run PERMIT-TO-PIPELINE Enricher (Apify)": {
+      "main": [[{ "node": "High-Intent Commercial Filter (Score >= 75)", "type": "main", "index": 0 }]]
+    },
+    "High-Intent Commercial Filter (Score >= 75)": {
+      "main": [
+        [
+          { "node": "Notify Sales Channel (Slack)", "type": "main", "index": 0 },
+          { "node": "Create CRM Account (HubSpot)", "type": "main", "index": 0 }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateAuthor": "flamelit_grouse (PERMIT-TO-PIPELINE)",
+    "category": "B2B Construction Lead Generation",
+    "estimatedCostPer1kLeadsUsd": 12.0
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "recipeName": "Daily Commercial Roofing, Solar & HVAC Permits >= $50k -> Enriched Contractor CRM",
+  "version": "1.0.0",
+  "publisher": "flamelit_grouse",
+  "targetAudience": "Commercial Roofing, Commercial Solar, HVAC/Mechanical, Building Supply & Clay RevOps Agencies",
+  "estimatedApifyCostPer1kRowsUsd": 12.0,
+  "tableSource": {
+    "provider": "Apify",
+    "actorId": "flamelit_grouse/us-commercial-permits-100",
+    "schedule": "Daily at 06:30 UTC",
+    "deduplicateOnColumn": "dedupeId",
+    "defaultInput": {
+      "cities": [
+        "nyc-ny",
+        "los-angeles-ca",
+        "chicago-il",
+        "dallas-tx",
+        "austin-tx",
+        "miami-dade-fl",
+        "seattle-wa",
+        "denver-co",
+        "boston-ma",
+        "raleigh-nc"
+      ],
+      "minValuationUsd": 50000,
+      "commercialOnly": true,
+      "tradeTags": ["roofing", "solar", "hvac", "electrical", "commercial_ti"],
+      "maxTotalPermits": 500
+    }
+  },
+  "columns": [
+    { "name": "Permit ID", "type": "text", "sourcePath": "dedupeId", "primaryKey": true },
+    { "name": "Permit Number", "type": "text", "sourcePath": "permitNumber" },
+    { "name": "Metro", "type": "text", "sourcePath": "metro" },
+    { "name": "City", "type": "text", "sourcePath": "city" },
+    { "name": "State", "type": "text", "sourcePath": "state" },
+    { "name": "Issued Date", "type": "date", "sourcePath": "issuedDate" },
+    { "name": "Valuation (USD)", "type": "currency", "sourcePath": "valuationUsd" },
+    { "name": "Trade Tags", "type": "list", "sourcePath": "tradeTags" },
+    { "name": "Project Address", "type": "text", "sourcePath": "address" },
+    { "name": "Scope Summary", "type": "text", "sourcePath": "description" },
+    { "name": "Contractor Name", "type": "text", "sourcePath": "contractorName" },
+    { "name": "Contractor License #", "type": "text", "sourcePath": "contractorLicenseNumber" },
+    { "name": "Permit Phone", "type": "phone", "sourcePath": "contractorPhone" }
+  ],
+  "enrichmentWaterfall": [
+    {
+      "step": 1,
+      "name": "Find Contractor Website Domain (Clay Native)",
+      "provider": "Clay Find Company Domain",
+      "input": "{{Contractor Name}} {{City}} {{State}}",
+      "outputColumn": "Company Domain"
+    },
+    {
+      "step": 2,
+      "name": "State Contractor License Join + Public Contact Extraction (Apify)",
+      "provider": "HTTP API -> Apify construction-lead-enricher-mcp",
+      "method": "POST",
+      "url": "https://api.apify.com/v2/acts/flamelit_grouse~construction-lead-enricher-mcp/run-sync-get-dataset-items?token={{APIFY_TOKEN}}",
+      "bodyTemplate": {
+        "permits": ["{{row}}"],
+        "enableStateLicenseJoin": true,
+        "enablePublicWebsiteEnrichment": true,
+        "websiteOverrides": {
+          "{{Contractor Name}}": "https://{{Company Domain}}"
+        },
+        "maxLeads": 1
+      },
+      "outputMappings": {
+        "Active License Status": "[0].matchedLicense.licenseStatus",
+        "License Principal": "[0].matchedLicense.principalName",
+        "Best Phone": "[0].bestPhone",
+        "Best Public Email": "[0].bestEmail",
+        "Company LinkedIn": "[0].webEnrichment.linkedinUrl",
+        "Lead Score": "[0].leadScore",
+        "Outreach Angle": "[0].outreachAngle"
+      }
+    },
+    {
+      "step": 3,
+      "name": "Push High-Score Leads to Sequencer / CRM",
+      "runCondition": "{{Lead Score}} >= 70 && ({{Best Public Email}} || {{Best Phone}})",
+      "destinations": ["HubSpot", "Salesforce", "Smartlead", "Instantly"]
+    }
+  ]
+}
