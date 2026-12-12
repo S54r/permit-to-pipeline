@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PERMIT-TO-PIPELINE — US Commercial Permits & Contractor Enrichment Apify Cluster</title>
+  <meta name="description" content="Normalized US commercial building permits across 39+ metros, public state contractor licenses, and Clay/n8n/MCP lead enrichment. Zero proxies, daily self-healing APIs." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <div class="badge">Grouse Labs (flamelit_grouse) · Apify Store &amp; MCP Cluster</div>
+      <h1>PERMIT-TO-PIPELINE</h1>
+      <p class="lead">
+        One normalized commercial building-permit &amp; contractor-license pipeline across <strong>39+ live-verified US metros</strong> and <strong>10 state registries</strong>. Built 100% on zero-proxy municipal &amp; state open-data APIs with daily self-healing schema checks.
+      </p>
+      <div class="cta-row">
+        <a class="btn primary" href="https://apify.com/flamelit_grouse" target="_blank" rel="noopener">Browse on Apify Store</a>
+        <a class="btn" href="#recipes">Clay &amp; n8n Recipes</a>
+        <a class="btn" href="#mcp">MCP Setup</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="grid-3">
+      <article class="card">
+        <span class="price">$4.00 / 1k permits</span>
+        <h2><a href="https://apify.com/flamelit_grouse/us-commercial-permits-100" target="_blank" rel="noopener">1. us-commercial-permits-100</a></h2>
+        <p>Normalized commercial building permits across 39+ US metros (Socrata, ArcGIS REST, CKAN, Carto). Valuation filters (&ge; $50k) + deterministic roofing, solar, HVAC, electrical, and commercial TI tags.</p>
+      </article>
+      <article class="card">
+        <span class="price">$4.00 / 1k licenses</span>
+        <h2><a href="https://apify.com/flamelit_grouse/us-contractor-license-hub-35" target="_blank" rel="noopener">2. us-contractor-license-hub-35</a></h2>
+        <p>Unified active state contractor licenses across WA, TX, OR, CO, CT, NY, DE, CA, MD, and IL — zero CAPTCHAs, zero proxies. Returns license status, principals, phone, email, and bond amounts.</p>
+      </article>
+      <article class="card highlight">
+        <span class="price">$12.00 / 1k enriched leads</span>
+        <h2><a href="https://apify.com/flamelit_grouse/construction-lead-enricher-mcp" target="_blank" rel="noopener">3. construction-lead-enricher-mcp</a></h2>
+        <p>Joins fresh commercial permits + active state contractor licenses + public contractor website contact pages into scored (0–100), outreach-ready B2B leads for Clay, n8n, HubSpot, and Salesforce.</p>
+      </article>
+    </section>
+
+    <section id="recipes" class="panel">
+      <h2>Turnkey Automation Templates</h2>
+      <div class="grid-2">
+        <div>
+          <h3>n8n: Daily Commercial Permits &rarr; Slack &amp; HubSpot</h3>
+          <p>Runs every weekday at 7:00 AM, pulls &ge;$50k commercial roofing/solar/HVAC/TI permits, joins state licenses, filters lead score &ge;75, and notifies Slack + creates CRM accounts.</p>
+          <a class="btn" href="./templates/n8n-daily-commercial-permits-to-crm.json" download>Download n8n JSON</a>
+        </div>
+        <div>
+          <h3>Clay: Commercial Roofing &amp; Solar Waterfall</h3>
+          <p>Auto-deduplicates daily permits on <code>dedupeId</code>, finds contractor domains in Clay, then calls <code>construction-lead-enricher-mcp</code> for state license verification &amp; public contact extraction.</p>
+          <a class="btn" href="./templates/clay-commercial-roofing-solar-recipe.json" download>Download Clay JSON</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="mcp" class="panel">
+      <h2>Apify MCP Quickstart (Claude / Cursor / Agents)</h2>
+      <pre><code>{
+  "mcpServers": {
+    "apify-permit-to-pipeline": {
+      "url": "https://mcp.apify.com",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    }
+  }
+}</code></pre>
+      <p class="muted">Enable <code>flamelit_grouse/us-commercial-permits-100</code>, <code>flamelit_grouse/us-contractor-license-hub-35</code>, and <code>flamelit_grouse/construction-lead-enricher-mcp</code>.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      Published by <strong>Grouse Labs</strong> (<code>flamelit_grouse</code>) · 100% official public municipal &amp; state open-data APIs.
+    </div>
+  </footer>
+</body>
+</html>
